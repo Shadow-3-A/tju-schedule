@@ -243,6 +243,7 @@ function viewObject(id) {
     <div class="object-hero${b.photo ? '' : ' art-hero'}">${b.photo
       ? `<img src="assets/img/${b.img}.webp" alt="${esc(b.name)}">`
       : `<div class="art art-${b.art}" aria-hidden="true"></div><span class="art-tag">示意图 · 暂无实拍影像</span>`}</div>
+    ${b.credit ? `<p class="credit">影像：${esc(b.credit.artist)} · ${esc(b.credit.license)}</p>` : ''}
     <div class="object-head">
       <p class="kicker">${esc(b.cat)}</p>
       <h1>${esc(b.name)}</h1>
