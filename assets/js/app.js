@@ -191,11 +191,14 @@ function viewHome() {
 
 function cardHTML(b) {
   const fav = favs.has(b.id) ? 'faved' : '';
+  const media = b.photo
+    ? `<img loading="lazy" src="assets/img/${b.img}-s.webp" alt="${esc(b.name)}">`
+    : `<div class="art art-${b.art}" aria-hidden="true"></div>`;
   return `<a class="card body-card" href="#/object/${b.id}">
     <div class="thumb">
-      <img loading="lazy" src="assets/img/${b.img}-s.webp" alt="${esc(b.name)}">
+      ${media}
       <span class="fav ${fav}" data-fav="${b.id}">★</span>
-      <span class="cap"><b>${esc(b.name)}</b><em>${esc(b.meta)}</em></span>
+      <span class="cap"><b>${esc(b.name)}</b><em>${esc(b.type || b.meta)}</em></span>
     </div>
   </a>`;
 }
@@ -212,7 +215,15 @@ function viewCatalog() {
     </div>
     <div class="filters">
       <div class="chips">${chips}</div>
-      <input id="q" class="search" type="search" placeholder="搜索天体名称、别名、分类…" />
+    </div>
+    <div class="filters sub">
+      <input id="q" class="search" type="search" placeholder="搜索名称 / 英文名 / 编号 / 星座 / 类型…" />
+      <button id="lucky" class="btn small">随便看一个</button>
+    </div>
+    <div class="chips types" id="types">
+      <button class="chip tchip active" data-type="all">所有类型</button>
+      ${[...new Set(BODIES.map(b => b.type).filter(Boolean))].map(t =>
+        `<button class="chip tchip" data-type="${esc(t)}">${esc(t)}</button>`).join('')}
     </div>
     <div id="grid" class="grid">${BODIES.map(cardHTML).join('')}</div>
     <p id="empty" class="empty hidden">没有匹配的天体。</p>
@@ -229,13 +240,24 @@ function viewObject(id) {
   const next = BODIES[(idx + 1) % BODIES.length];
   return `
   <article class="object">
-    <div class="object-hero"><img src="assets/img/${b.img}.webp" alt="${esc(b.name)}"></div>
+    <div class="object-hero${b.photo ? '' : ' art-hero'}">${b.photo
+      ? `<img src="assets/img/${b.img}.webp" alt="${esc(b.name)}">`
+      : `<div class="art art-${b.art}" aria-hidden="true"></div><span class="art-tag">示意图 · 暂无实拍影像</span>`}</div>
     <div class="object-head">
       <p class="kicker">${esc(b.cat)}</p>
       <h1>${esc(b.name)}</h1>
       <p class="en">${esc(b.en)}</p>
     </div>
     <div class="object-body">
+      <dl class="obj-spec">
+        ${b.type ? `<div><dt>类型</dt><dd>${esc(b.type)}</dd></div>` : ''}
+        ${b.con && b.con !== '—' ? `<div><dt>星座</dt><dd>${esc(b.con)}</dd></div>` : ''}
+        <div><dt>距离</dt><dd>${esc(b.dist || b.meta)}</dd></div>
+        ${b.mag ? `<div><dt>视星等</dt><dd>${esc(b.mag)}</dd></div>` : ''}
+        ${b.size ? `<div><dt>视直径</dt><dd>${esc(b.size)}</dd></div>` : ''}
+        <div><dt>分类</dt><dd>${esc(b.cat)}</dd></div>
+      </dl>
+      ${b.tips ? `<p class="tip-line">🔭 ${esc(b.tips)}</p>` : ''}
       <div class="object-meta">
         <span>${esc(b.meta)}</span>
         <span>${esc(b.scope)}</span>
@@ -564,13 +586,15 @@ function bindView(head, param) {
     const grid = $('#grid');
     const empty = $('#empty');
     let cat = 'all';
+    let typ = 'all';
 
     const apply = () => {
       const kw = (q.value || '').trim().toLowerCase();
       const list = BODIES.filter(b => {
         const okCat = cat === 'all' || b.cat === cat;
-        const okKw = !kw || (b.name + b.en + b.meta + b.scope + b.cat).toLowerCase().includes(kw);
-        return okCat && okKw;
+        const okTyp = typ === 'all' || b.type === typ;
+        const hay = (b.name + b.en + b.meta + b.scope + b.cat + b.type + b.con + b.dist + b.desc).toLowerCase();
+        return okCat && okTyp && (!kw || hay.includes(kw));
       });
       grid.innerHTML = list.map(cardHTML).join('');
       empty.classList.toggle('hidden', list.length > 0);
@@ -585,6 +609,18 @@ function bindView(head, param) {
       });
     });
     q.addEventListener('input', apply);
+    document.querySelectorAll('.tchip').forEach(c => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('.tchip').forEach(x => x.classList.remove('active'));
+        c.classList.add('active');
+        typ = c.dataset.type;
+        apply();
+      });
+    });
+    document.getElementById('lucky')?.addEventListener('click', () => {
+      const pick = BODIES[Math.floor(Math.random() * BODIES.length)];
+      location.hash = '#/object/' + pick.id;
+    });
   }
 
   // 术语搜索
