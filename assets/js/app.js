@@ -108,8 +108,10 @@ function viewHome() {
   const visible = planets.filter(p => p.alt > 5).sort((a, b) => b.alt - a.alt);
   const featured = BODIES.slice(0, 3);
 
+  const bg = (BODIES.find(x => x.id === 'os_cosmiccliffs') || BODIES[0]).img;
   return `
   <section class="hero">
+    <div class="hero-bg" style="background-image:url('assets/img/${bg}.webp')"></div>
     <div class="hero-inner">
       <p class="kicker">OUTER SPACE · 天之外</p>
       <h1>把整个宇宙<br>装进一屏</h1>
@@ -190,10 +192,10 @@ function viewHome() {
 function cardHTML(b) {
   const fav = favs.has(b.id) ? 'faved' : '';
   return `<a class="card body-card" href="#/object/${b.id}">
-    <div class="thumb"><img loading="lazy" src="assets/img/${b.img}-s.webp" alt="${esc(b.name)}"><span class="fav ${fav}" data-fav="${b.id}">★</span></div>
-    <div class="card-body">
-      <h3>${esc(b.name)} <small>${esc(b.en)}</small></h3>
-      <p>${esc(b.meta)}</p>
+    <div class="thumb">
+      <img loading="lazy" src="assets/img/${b.img}-s.webp" alt="${esc(b.name)}">
+      <span class="fav ${fav}" data-fav="${b.id}">★</span>
+      <span class="cap"><b>${esc(b.name)}</b><em>${esc(b.meta)}</em></span>
     </div>
   </a>`;
 }
@@ -227,13 +229,11 @@ function viewObject(id) {
   const next = BODIES[(idx + 1) % BODIES.length];
   return `
   <article class="object">
-    <div class="object-hero">
-      <img src="assets/img/${b.img}.webp" alt="${esc(b.name)}">
-      <div class="object-head">
-        <p class="kicker">${esc(b.cat)}</p>
-        <h1>${esc(b.name)}</h1>
-        <p class="en">${esc(b.en)}</p>
-      </div>
+    <div class="object-hero"><img src="assets/img/${b.img}.webp" alt="${esc(b.name)}"></div>
+    <div class="object-head">
+      <p class="kicker">${esc(b.cat)}</p>
+      <h1>${esc(b.name)}</h1>
+      <p class="en">${esc(b.en)}</p>
     </div>
     <div class="object-body">
       <div class="object-meta">

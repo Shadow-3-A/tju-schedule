@@ -472,3 +472,85 @@ blockquote {
   .card { padding: 16px; }
   .ptable { font-size: 12px; }
 }
+
+
+/* ═══════════════════ v2 排版精修 ═══════════════════ */
+
+/* 首页 hero：真实天体影像垫底 + 渐隐，层次立刻上来 */
+.hero { position: relative; overflow: hidden; padding: 108px 24px 56px; }
+.hero-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background-size: cover; background-position: center 30%;
+  opacity: .38; filter: saturate(1.15) contrast(1.05);
+  transform: scale(1.02);
+}
+.hero-bg::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(2,6,11,.25), rgba(2,6,11,.75) 60%),
+    linear-gradient(180deg, rgba(2,6,11,.55), rgba(2,6,11,.96) 78%, var(--bg));
+}
+.hero-inner, .hero-strip { position: relative; z-index: 1; }
+.hero h1 { text-shadow: 0 8px 40px rgba(0,0,0,.55); }
+.hero-strip { margin-top: 8px; }
+.strip-item { background: rgba(6,16,24,.62); border-color: rgba(0,229,255,.18); }
+
+/* 卡片：图片占满、文字压在图上，更像作品集而不是列表 */
+.grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+.body-card { border-radius: 16px; }
+.body-card .thumb { aspect-ratio: 4 / 3; }
+.body-card .thumb::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(2,6,11,0) 40%, rgba(2,6,11,.88) 100%);
+  pointer-events: none;
+}
+.body-card .cap {
+  position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 2;
+  display: flex; flex-direction: column; gap: 2px; pointer-events: none;
+}
+.body-card .cap b { font-size: 15px; font-weight: 600; letter-spacing: .5px; }
+.body-card .cap em { font-style: normal; font-size: 11px; color: var(--text-dim); }
+.body-card:hover { box-shadow: 0 22px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(0,229,255,.35); }
+
+/* 详情页：图片完整呈现（不裁切）+ 标题移到图下 */
+.object { max-width: 1040px; }
+.object-hero {
+  aspect-ratio: auto; background: #04090F;
+  border-radius: 18px; margin-top: 28px;
+  display: flex; justify-content: center; align-items: center;
+  overflow: hidden;
+}
+.object-hero img {
+  width: 100%; height: auto; max-height: 82vh;
+  object-fit: contain; display: block;
+}
+.object-hero::after { display: none; }
+.object-head {
+  position: static; padding: 26px 4px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.object-head h1 { font-size: clamp(26px, 4.2vw, 44px); letter-spacing: 1px; }
+.object-head .en { letter-spacing: 3px; }
+.object-body { padding-top: 8px; }
+
+/* 类型与间距统一收紧，整体更"贵" */
+.section { padding: 76px 24px; }
+.section.first { padding-top: 44px; }
+.section-head { margin-bottom: 26px; gap: 16px; }
+.section-head h2 { letter-spacing: .5px; font-weight: 600; }
+.card { border-radius: 16px; }
+.card:hover { transform: translateY(-4px); }
+.panel { border-radius: 16px; }
+blockquote { font-size: 17px; line-height: 1.8; }
+.para { font-size: 15.5px; }
+
+@media (max-width: 720px) {
+  .hero { padding: 64px 18px 34px; }
+  .section { padding: 48px 18px; }
+  .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .body-card .cap b { font-size: 13px; }
+  .body-card .cap em { display: none; }
+  .object-hero { border-radius: 12px; margin-top: 16px; }
+  .object-hero img { max-height: 60vh; }
+  .object-head { padding: 18px 4px 14px; }
+}
