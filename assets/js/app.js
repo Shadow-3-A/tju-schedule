@@ -240,9 +240,16 @@ function viewObject(id) {
   const next = BODIES[(idx + 1) % BODIES.length];
   return `
   <article class="object">
-    <div class="object-hero${b.photo ? '' : ' art-hero'}">${b.photo
-      ? `<img src="assets/img/${b.img}.webp" alt="${esc(b.name)}">`
-      : `<div class="art art-${b.art}" aria-hidden="true"></div><span class="art-tag">示意图 · 暂无实拍影像</span>`}</div>
+    <div class="stage" id="stage">
+      <div class="stage-inner" id="stageInner">
+        ${b.photo
+          ? `<img class="l-back" src="assets/img/${b.img}.webp" alt="" aria-hidden="true">
+             <img class="l-front" src="assets/img/${b.img}.webp" alt="${esc(b.name)}">`
+          : `<div class="art art-${b.art}" aria-hidden="true"></div>`}
+        <span class="stage-glow"></span>
+      </div>
+      <span class="stage-hint">拖动旋转 · 双击复位 · 滚轮缩放</span>
+    </div>
     ${b.credit ? `<p class="credit">影像：${esc(b.credit.artist)} · ${esc(b.credit.license)}</p>` : ''}
     <div class="object-head">
       <p class="kicker">${esc(b.cat)}</p>
@@ -559,6 +566,7 @@ async function render() {
   app.innerHTML = html;
   window.scrollTo(0, 0);
   bindView(head, param);
+  bindStage();
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === head));
 }
 
@@ -667,6 +675,47 @@ function bindFavs() {
       saveFavs();
       btn.classList.toggle('faved', favs.has(id));
     });
+  });
+}
+
+/* 天体 3D 展台：拖动旋转 + 双层视差 + 陀螺仪 + 缩放 */
+function bindStage() {
+  const stage = document.getElementById('stage');
+  const inner = document.getElementById('stageInner');
+  if (!stage || !inner) return;
+
+  let rx = 0, ry = 0, sx = 0, sy = 0, dragging = false, scale = 1;
+  const apply = () => { inner.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(2)})`; };
+  apply();
+
+  stage.addEventListener('pointerdown', e => {
+    dragging = true; sx = e.clientX; sy = e.clientY;
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    ry = Math.max(-42, Math.min(42, ry + (e.clientX - sx) * 0.22));
+    rx = Math.max(-26, Math.min(26, rx - (e.clientY - sy) * 0.16));
+    sx = e.clientX; sy = e.clientY;
+    apply();
+  });
+  const end = () => { dragging = false; };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointerleave', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('dblclick', () => { rx = 0; ry = 0; scale = 1; apply(); });
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    scale = Math.max(1, Math.min(2.6, scale - e.deltaY * 0.0012));
+    apply();
+  }, { passive: false });
+
+  // 手机：轻微倾斜就产生视差，像真的在看一个立体天体
+  window.addEventListener('deviceorientation', e => {
+    if (dragging || e.gamma == null || e.beta == null) return;
+    ry = Math.max(-16, Math.min(16, e.gamma * 0.45));
+    rx = Math.max(-12, Math.min(12, (e.beta - 45) * -0.25));
+    apply();
   });
 }
 
