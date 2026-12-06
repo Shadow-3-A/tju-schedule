@@ -407,6 +407,22 @@ blockquote {
 .tile-cap em { font-size: 10px; color: var(--text-dim); font-style: normal; }
 
 /* ---------- 文章 ---------- */
+.daily-article {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  overflow: hidden; border: 1px solid var(--line-strong); border-radius: 20px;
+  background: linear-gradient(135deg, rgba(10, 31, 44, .94), rgba(7, 17, 29, .88));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .24);
+}
+.daily-article.no-media { display: block; }
+.daily-article-media { min-height: 360px; overflow: hidden; background: #04090f; }
+.daily-article-media img { width: 100%; height: 100%; max-height: 520px; object-fit: cover; transition: transform .7s, filter .7s; }
+.daily-article-media:hover img { transform: scale(1.035); filter: saturate(1.12); }
+.daily-article-content { align-self: center; padding: clamp(24px, 4vw, 42px); }
+.daily-article-content h3 { margin: 0; color: var(--text); font-size: clamp(23px, 3vw, 34px); font-weight: 500; line-height: 1.35; }
+.daily-article-date { margin: 12px 0 0; color: var(--cyan); font-size: 12px; }
+.daily-article-text { margin: 20px 0 0; color: var(--text-sub); font-size: 14px; line-height: 1.9; }
+.daily-article-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-top: 25px; }
+.daily-article-note { margin: 20px 0 0; color: var(--text-dim); font-size: 11px; line-height: 1.8; }
 .article { max-width: 760px; }
 .article h1 { font-size: clamp(26px, 4vw, 38px); margin: 0 0 10px; letter-spacing: 1px; }
 .steps { margin: 10px 0 0; padding-left: 20px; color: var(--text-sub); font-size: 13px; }
@@ -445,6 +461,8 @@ blockquote {
   .tonight-grid { grid-template-columns: 1fr; }
   .masonry { columns: 2; }
   .glossary { grid-template-columns: 1fr; }
+  .daily-article { grid-template-columns: 1fr; }
+  .daily-article-media { min-height: 0; max-height: 420px; }
 }
 
 @media (max-width: 720px) {
@@ -465,6 +483,8 @@ blockquote {
   .masonry { columns: 2; column-gap: 10px; }
   .object-head { padding: 16px; }
   .ptable th:nth-child(4), .ptable td:nth-child(4) { display: none; }
+  .daily-article-content { padding: 24px 20px; }
+  .daily-article-actions { align-items: flex-start; flex-direction: column; gap: 14px; }
 }
 
 @media (max-width: 430px) {
