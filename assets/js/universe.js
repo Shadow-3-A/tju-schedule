@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
-import { createEarthGlobe } from './earth_globe.js';
+import { createEarthGlobe } from './earth_globe.js?v=20261206-2';
 
 const PLANETS = [
   { id: 'mercury', name: '水星', texture: 'mercury', radius: 14, size: .72, speed: .12, angle: .5, tilt: .03 },

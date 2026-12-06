@@ -771,7 +771,7 @@ async function render() {
 async function mountUniverseView(version) {
   document.body.classList.add('universe-open');
   try {
-    const { mountUniverse } = await import('./universe.js');
+    const { mountUniverse } = await import('./universe.js?v=20261206-2');
     if (version !== renderVersion) return;
     const root = document.getElementById('universe');
     disposeUniverse = mountUniverse(root, BODIES, CATS);
@@ -788,7 +788,7 @@ async function mountUniverseView(version) {
 
 async function mountPeakView(version) {
   try {
-    const { mountPeak } = await import('./peak.js');
+    const { mountPeak } = await import('./peak.js?v=20261206-2');
     if (version !== renderVersion) return;
     const root = document.getElementById('peak');
     disposePeak = mountPeak(root);
