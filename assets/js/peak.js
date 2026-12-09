@@ -274,7 +274,7 @@ export function mountPeak(root) {
           <p class="peak-hero-lede">记录每一次出发，也为每一次坚持喝彩。<br>在天之峰，找到同路的人，遇见更强的自己。</p>
           <div class="peak-hero-actions">
             <button class="peak-primary" data-action="record">记录一次运动 <span>↗</span></button>
-            <button class="peak-secondary" data-action="native-track">App GPS 打卡</button>
+            <button class="peak-secondary" data-action="native-track">运动打卡 · 四种模式</button>
             <a class="peak-text-link" href="#/universe">返回天之外</a>
           </div>
           <div class="peak-community-note"><i></i><span>本机社区体验</span> · 你的发布与互动仅保存在当前浏览器，其他成员和榜单为演示数据</div>
@@ -334,8 +334,8 @@ export function mountPeak(root) {
     } else if (action === 'native-track') {
       if (window.tjuPeak && typeof window.tjuPeak.start === 'function') {
         try {
-          notify('正在打开原生 GPS 打卡…');
-          window.tjuPeak.start('run');
+          notify('正在打开运动模式选择…');
+          window.tjuPeak.start('home');
         } catch {
           notify('暂时无法打开 GPS 打卡，可使用“记录一次运动”');
         }

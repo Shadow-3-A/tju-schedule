@@ -788,7 +788,7 @@ async function mountUniverseView(version) {
 
 async function mountPeakView(version) {
   try {
-    const { mountPeak } = await import('./peak.js?v=20261206-2');
+    const { mountPeak } = await import('./peak.js?v=20261209-1');
     if (version !== renderVersion) return;
     const root = document.getElementById('peak');
     disposePeak = mountPeak(root);
