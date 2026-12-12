@@ -685,3 +685,75 @@ blockquote { font-size: 17px; line-height: 1.8; }
   .stage-inner .l-front { max-height: 58vh; }
   .stage-hint { font-size: 10px; }
 }
+
+/* 天之外首页与分类入口 */
+.space-entry { min-height: 0; padding: clamp(47px, 8vw, 100px) 24px clamp(45px, 7vw, 82px); }
+.space-entry .hero-bg { opacity: .82; background-position: center 37%; }
+.space-entry .hero-bg::after {
+  background: linear-gradient(90deg, #02060be6 0%, #02060b76 47%, #02060b19 100%),
+    linear-gradient(0deg, #02060bf5, #02060b25 52%);
+}
+.space-hub:not(.first) { padding-top: 24px; }
+.space-hub h2 { margin: 0 0 16px; }
+.space-hub .card.feature { min-height: 132px; padding: 16px 40px 16px 16px; position: relative; }
+.space-hub .card.feature .more { position: absolute; right: 14px; top: 14px; margin: 0; }
+@media (max-width: 640px) {
+  .space-entry { padding: 44px 18px 32px; }
+  .space-entry .hero-bg::after { background: linear-gradient(90deg, #02060bd9, #02060b61), linear-gradient(0deg, #02060bc2, transparent 84%); }
+  .space-hub .cards.three { grid-template-columns: 1fr; gap: 9px; }
+  .space-hub .card.feature { min-height: 0; }
+}
+
+
+/* 同一应用内壳用于两个平台，门户只显示自己的栏目。 */
+html[data-portal] .portal-back:not([hidden]) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none;
+  min-width: 38px; min-height: 40px; border: 1px solid #416077;
+  border-radius: 12px; background: #102236; color: #e2f3ff; font-size: 27px; line-height: 1; padding: 0 9px;
+}
+.portal-back-label { font-size: 11px; white-space: nowrap; }
+.portal-back-label:empty { display: none; }
+html[data-portal] .topbar { gap: 10px; }
+html[data-portal="space"] .topbar [data-nav="peak"], html[data-portal="peak"] .peak-footer > a { display: none; }
+html[data-portal="peak"] { background: #091812; }
+html[data-portal="peak"] .boot-space, html:not([data-portal="peak"]) .boot-peak { display: none; }
+
+.portal-boot {
+  --portal-glow: #74d9ff;
+  min-height: 66vh; display: grid; place-content: center; justify-items: center; gap: 11px;
+  color: #e6f7ff; background: radial-gradient(ellipse at center, #172341, transparent 65%);
+}
+html[data-portal="peak"] .portal-boot {
+  --portal-glow: #9bffb8; background: radial-gradient(ellipse at center, #173e2b, transparent 66%);
+}
+.portal-boot p { margin: 5px 0 0; font-size: 24px; font-weight: 700; }
+.portal-boot > span { color: #b6cbd8; font-size: 13px; }
+.portal-boot-symbol {
+  position: relative; width: 97px; height: 97px; display: grid; place-items: center;
+  border-radius: 34px; background: #19284070;
+}
+.portal-boot-symbol i { width: 48px; aspect-ratio: 1; border-radius: 50%; background: var(--portal-glow); }
+.portal-boot-symbol::before {
+  content: ""; position: absolute; inset: -28%; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, var(--portal-glow), transparent 67%);
+  animation: portal-breathe 4.8s ease-in-out infinite; opacity: .34;
+}
+.portal-boot-symbol i { position: relative; box-shadow: 0 0 22px #9ed8ff33; }
+html[data-portal="peak"] .portal-boot-symbol i { border-radius: 0; clip-path: polygon(0 82%, 26% 36%, 40% 59%, 63% 15%, 100% 82%); }
+.topbar .brand .dot { position: relative; }
+.topbar .brand .dot::after, .space-beacon::after {
+  content: ""; position: absolute; inset: -11px; color: #67d8fa; pointer-events: none;
+  background: radial-gradient(circle, currentColor 0%, transparent 70%);
+  border-radius: 50%; opacity: .29; animation: portal-breathe 4.8s ease-in-out infinite;
+}
+body.peak-open .topbar .brand .dot::after { color: #91ffba; }
+.space-beacon { display: inline-block; position: relative; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #87eeff; vertical-align: 1px; }
+.space-entry::after {
+  position: absolute; inset: 0; content: ""; pointer-events: none;
+  background: radial-gradient(ellipse at 88% 18%, #64caff54, transparent 53%);
+  animation: portal-breathe 6.3s ease-in-out infinite;
+}
+@keyframes portal-breathe { 0%, 100% { opacity: .17; } 50% { opacity: .66; } }
+@media (prefers-reduced-motion: reduce) {
+  .portal-boot-symbol::before, .topbar .brand .dot::after, .space-beacon::after, .space-entry::after { animation: none; }
+}

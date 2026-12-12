@@ -1,3 +1,6 @@
+import { REGIONS, layoutRegion, buildRegionMenu, createBodySelection } from './scene_navigation.js?v=20261210-14';
+import { skyTextureUrl, skyTilt, skyPitch } from './galactic_sky.js?v=20261210-14';
+import { bindFlightPad } from './flight_controls.js?v=20261209-6';
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { createEarthGlobe } from './earth_globe.js?v=20261206-2';
@@ -34,16 +37,6 @@ const EXTRAS = {
     quote: '所有你认识的人，都曾生活在这粒悬浮于阳光中的微尘上。'
   }
 };
-
-const REGIONS = [
-  { title: '恒星摇篮', center: [-1, 1, -1], color: '#75cfff' },
-  { title: '星云余烬', center: [1, 1, -1], color: '#e7a3ff' },
-  { title: '星系之舞', center: [-1, -1, -1], color: '#98b7ff' },
-  { title: '引力深渊', center: [1, -1, -1], color: '#ffb477' },
-  { title: '静默旅人', center: [-1, 1, 1], color: '#b8d8e8' },
-  { title: '深空之境', center: [1, 1, 1], color: '#a9a3ff' },
-  { title: '星团集萃', center: [0, -1, 1], color: '#ffe4ae' }
-];
 
 const TOUR = ['ringplanet', 'orion', 'andromeda', 'blackhole', 'pillar', 'hudf', 'earth'];
 const esc = (value = '') => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -122,141 +115,6 @@ function celestialKind(body) {
   return 'nebula';
 }
 
-function particleField(count, size, opacity, sample, palette, map) {
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    const point = sample(i, count);
-    positions.set(point.slice(0, 3), i * 3);
-    const color = palette[point[3] ?? i % palette.length];
-    colors.set([color.r, color.g, color.b], i * 3);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return new THREE.Points(geometry, new THREE.PointsMaterial({
-    size, map, vertexColors: true, transparent: true, opacity, toneMapped: false,
-    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
-  }));
-}
-
-function createDeepModel(body, baseColor, particleMap) {
-  const seed = [...body.id].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const random = seeded(seed * 97);
-  const kind = celestialKind(body);
-  const base = new THREE.Color(baseColor);
-  const palette = [base, new THREE.Color('#ef70b5'), new THREE.Color('#65baff'), new THREE.Color('#ffda91'), new THREE.Color('#9d83ff')];
-  const detail = innerWidth < 700 ? .42 : .8;
-  const group = new THREE.Group();
-  let size = 10;
-  const gaussian = () => random() + random() + random() - 1.5;
-  const glow = (color, scale, opacity = .4) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: particleMap, color, transparent: true, opacity, toneMapped: false,
-      depthWrite: false, blending: THREE.AdditiveBlending
-    }));
-    sprite.scale.set(scale, scale, 1);
-    group.add(sprite);
-    return sprite;
-  };
-
-  if (kind === 'galaxy') {
-    const arms = 3 + Math.floor(random() * 3);
-    const spiralSample = (i) => {
-      const radius = Math.pow(random(), .62) * 10;
-      const angle = (i % arms) / arms * Math.PI * 2 + radius * .56 + gaussian() * .2;
-      return [Math.cos(angle) * radius, gaussian() * (1.2 - radius * .075), Math.sin(angle) * radius, radius < 2 ? 3 : i % 3];
-    };
-    group.add(particleField(Math.floor(2700 * detail), .2, .78, spiralSample, palette, particleMap));
-    group.add(particleField(Math.floor(1250 * detail), 1.4, .16, (i) => {
-      const point = spiralSample(i);
-      point[1] *= .5;
-      return point;
-    }, palette, particleMap));
-    const core = new THREE.Mesh(new THREE.SphereGeometry(.32, 20, 14), new THREE.MeshBasicMaterial({ color: '#ffe3ad', toneMapped: false }));
-    group.add(core);
-    glow('#ffd08b', 5.5, .48);
-    group.rotation.set(.35 + random() * .9, random() * 3, random() * .35);
-    size = 11.5;
-  } else if (kind === 'cluster') {
-    group.add(particleField(Math.floor(1150 * detail), .28, .9, () => {
-      const radius = Math.pow(random(), 2.1) * 8.5;
-      const theta = random() * Math.PI * 2;
-      const phi = Math.acos(2 * random() - 1);
-      return [radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.sin(theta), random() > .7 ? 3 : 2];
-    }, palette, particleMap));
-    glow('#d7e7ff', 9, .17);
-    size = 9.5;
-  } else if (kind === 'blackhole') {
-    const horizon = new THREE.Mesh(new THREE.SphereGeometry(2.35, 36, 24), new THREE.MeshBasicMaterial({ color: '#000000' }));
-    group.add(horizon);
-    const disk = new THREE.Group();
-    disk.rotation.x = 1.12;
-    disk.add(particleField(Math.floor(1500 * detail), .26, .82, () => {
-      const radius = 2.8 + Math.pow(random(), .7) * 4.8;
-      const angle = random() * Math.PI * 2;
-      return [Math.cos(angle) * radius, Math.sin(angle) * radius, gaussian() * .15, radius < 4 ? 3 : 1];
-    }, [new THREE.Color('#fff0c2'), new THREE.Color('#ffad54'), new THREE.Color('#ff6178'), new THREE.Color('#b9a2ff')], particleMap));
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.25, .16, 12, 96), new THREE.MeshBasicMaterial({ color: '#fff0c2', transparent: true, opacity: .85 }));
-    disk.add(ring);
-    group.add(disk);
-    glow('#ff9b55', 15, .24);
-    size = 8.5;
-  } else if (kind === 'quasar') {
-    const core = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 18), new THREE.MeshBasicMaterial({ color: '#f4ecff' }));
-    group.add(core);
-    const disk = new THREE.Mesh(new THREE.TorusGeometry(3.1, .52, 18, 100), new THREE.MeshBasicMaterial({ color: '#b5a0ff', transparent: true, opacity: .75 }));
-    disk.rotation.x = 1.28;
-    group.add(disk);
-    const jetMaterial = new THREE.MeshBasicMaterial({ color: '#75cfff', transparent: true, opacity: .34, blending: THREE.AdditiveBlending, depthWrite: false });
-    const upperJet = new THREE.Mesh(new THREE.ConeGeometry(.7, 12, 20, 1, true), jetMaterial);
-    upperJet.position.y = 6.5;
-    const lowerJet = upperJet.clone();
-    lowerJet.position.y = -6.5;
-    lowerJet.rotation.z = Math.PI;
-    group.add(upperJet, lowerJet);
-    glow('#b4a4ff', 13, .5);
-    size = 13;
-  } else if (kind === 'deepfield') {
-    for (let g = 0; g < 11; g++) {
-      const galaxy = particleField(120, .26, .88, (i) => {
-        const radius = Math.pow(random(), .7) * 1.6;
-        const angle = (i % 3) * Math.PI * 2 / 3 + radius * 1.8;
-        return [Math.cos(angle) * radius, gaussian() * .12, Math.sin(angle) * radius, g % palette.length];
-      }, palette, particleMap);
-      galaxy.position.set(gaussian() * 5.5, gaussian() * 4.5, gaussian() * 4);
-      galaxy.rotation.set(random() * 2, random() * 2, random() * 2);
-      group.add(galaxy);
-    }
-    size = 10;
-  } else {
-    const cloudSampler = (spread = 1) => {
-      const lobe = Math.floor(random() * 4);
-      const angle = lobe / 4 * Math.PI * 2 + .4;
-      const distance = 2.2 + random() * 3.8;
-      return [
-        (Math.cos(angle) * distance + gaussian() * 3.1) * spread,
-        (gaussian() * 4.1 + Math.sin(angle * 2) * 1.5) * spread,
-        (Math.sin(angle) * distance + gaussian() * 3.2) * spread,
-        lobe % palette.length
-      ];
-    };
-    group.add(particleField(Math.floor(2300 * detail), .43, .48, () => cloudSampler(), palette, particleMap));
-    group.add(particleField(Math.floor(1050 * detail), 1.4, .075, () => cloudSampler(1.25), palette, particleMap));
-    group.add(particleField(70, .62, .95, () => [gaussian() * 4, gaussian() * 4, gaussian() * 4, 3], palette, particleMap));
-    glow(baseColor, 17, .1);
-    group.rotation.set(random() * .7, random() * 3, random() * .5);
-    size = 11;
-  }
-
-  const hit = new THREE.Mesh(
-    new THREE.SphereGeometry(size, 16, 12),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  group.add(hit);
-  return { group, hit, size, kind, spin: .006 + random() * .012 };
-}
-
 function makeStars(count, minRadius, maxRadius, size, seed) {
   const random = seeded(seed);
   const positions = new Float32Array(count * 3);
@@ -316,7 +174,6 @@ export function mountUniverse(root, bodies, categories) {
   const orbiters = [];
   const movingLabels = [];
   const pressed = new Set();
-  const mobileMoves = new Set();
   const onActivate = (button, callback) => {
     let lastActivation = -Infinity;
     const activate = event => {
@@ -348,9 +205,8 @@ export function mountUniverse(root, bodies, categories) {
   try {
     renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: 'high-performance' });
   } catch (error) {
-    loading.innerHTML = '<div class="universe-load-mark"></div><p>当前设备无法启动三维星域</p><span>请开启浏览器硬件加速，或返回天体库欣赏影像。</span><a class="btn" href="#/catalog">返回天体库</a>';
-    loading.classList.add('failed');
-    return () => abort.abort();
+    abort.abort();
+    throw error;
   }
 
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.8));
@@ -409,7 +265,43 @@ export function mountUniverse(root, bodies, categories) {
   };
   const solarGlow = glowTexture('#ffd19a');
   const blueGlow = glowTexture('#7bdcff');
-  const particleDot = glowTexture('#ffffff');
+  const skyMap = loadTexture(skyTextureUrl);
+  skyMap.wrapS = THREE.RepeatWrapping;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 20), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: {
+      panorama: { value: skyMap },
+      tilt: { value: new THREE.Vector2(Math.cos(skyTilt), Math.sin(skyTilt)) },
+      pitch: { value: new THREE.Vector2(Math.cos(skyPitch), Math.sin(skyPitch)) }
+    },
+    vertexShader: `
+      varying vec3 ray;
+      void main() {
+        ray = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D panorama;
+      uniform vec2 tilt;
+      uniform vec2 pitch;
+      varying vec3 ray;
+      void main() {
+        vec3 dir = normalize(ray);
+        float x = tilt.x * dir.x - tilt.y * dir.y;
+        float y = tilt.y * dir.x + tilt.x * dir.y;
+        float latitude = pitch.x * y - pitch.y * dir.z;
+        float depth = pitch.y * y + pitch.x * dir.z;
+        float u = atan(x, -depth) / 6.28318530718 + 0.5;
+        float v = asin(clamp(latitude, -1.0, 1.0)) / 3.14159265359 + 0.5;
+        gl_FragColor = texture2D(panorama, vec2(u, v));
+        #include <colorspace_fragment>
+      }`
+  }));
+  sky.renderOrder = -100;
+  sky.frustumCulled = false;
+  scene.add(sky);
+  scene.add(makeStars(mobile ? 260 : 520, 120, 500, .68, 231));
+  const deepSphere = new THREE.SphereGeometry(1, mobile ? 24 : 32, mobile ? 16 : 22);
   loading.querySelector('span').textContent = '正在点亮恒星与星系';
 
   function addTarget(id, object, data, size, kind) {
@@ -521,45 +413,47 @@ export function mountUniverse(root, bodies, categories) {
   }
   scene.add(asteroids);
 
-  const represented = new Set([...PLANETS.map(p => p.id), ...SATELLITES.map(s => s.id)]);
   const regionViews = new Map();
   for (const region of REGIONS) {
-    const items = bodies.filter(body => body.cat === region.title && !represented.has(body.id));
-    if (!items.length) continue;
-    const center = new THREE.Vector3(...region.center).normalize().multiplyScalar(275);
-    regionViews.set(region.title, { center, radius: 65 });
+    const layout = layoutRegion(region, bodies);
+    if (!layout.objects.length) continue;
+    const center = new THREE.Vector3(...layout.center);
+    regionViews.set(region.title, { center, radius: layout.radius });
     const regionLabel = document.createElement('button');
     regionLabel.type = 'button';
     regionLabel.className = 'universe-region-label';
-    regionLabel.setAttribute('aria-label', `前往${region.title}专题星域`);
-    regionLabel.innerHTML = `<span>${esc(categories.find(c => c.title === region.title)?.en || 'DEEP SPACE')}</span><b>${esc(region.title)}</b><small>点击进入专题</small>`;
+    regionLabel.setAttribute('aria-label', `以${region.title}为中心`);
+    regionLabel.innerHTML = `<span>${esc(categories.find(c => c.title === region.title)?.en || 'DEEP SPACE')}</span><b>${esc(region.title)}</b><small>进入星区</small>`;
     labelsLayer.appendChild(regionLabel);
-    onActivate(regionLabel, () => focusRegion(region.title));
-    movingLabels.push({ id: region.title, object: null, fixed: center.clone().add(new THREE.Vector3(0, 52 + Math.sqrt(items.length) * 9, 0)), label: regionLabel, kind: 'region' });
+    regionLabel.addEventListener('click', () => focusRegion(region.title), { signal });
+    const labelPosition = center.clone().add(new THREE.Vector3(0, layout.radius * .8, 0));
+    movingLabels.push({ id: region.title, object: null, fixed: labelPosition, label: regionLabel, kind: 'region' });
 
-    items.forEach((body, index) => {
-      const angle = index * 2.399963;
-      const radius = 25 + Math.sqrt(index) * 16;
-      const position = center.clone().add(new THREE.Vector3(
-        Math.cos(angle) * radius,
-        Math.sin(angle) * radius * .75,
-        Math.sin(index * 1.73) * 35
-      ));
-      const model = createDeepModel(body, region.color, particleDot);
-      model.group.position.copy(position);
-      scene.add(model.group);
-      addTarget(body.id, model.hit, body, model.size, 'deep');
-      spinners.push({ object: model.group, speed: model.spin });
-      const view = regionViews.get(region.title);
-      view.radius = Math.max(view.radius, position.distanceTo(center) + model.size);
-    });
+    for (const { body, size, position } of layout.objects) {
+      const map = body.img ? loadTexture('assets/img/' + body.img + '-s.webp') : null;
+      const material = new THREE.MeshStandardMaterial({
+        color: map ? '#ffffff' : region.color,
+        map, roughness: 1,
+        emissive: map ? '#ffffff' : region.color,
+        emissiveMap: map, emissiveIntensity: .25
+      });
+      const group = new THREE.Group();
+      group.position.set(...position);
+      const sphere = new THREE.Mesh(deepSphere, material);
+      sphere.scale.setScalar(size);
+      sphere.rotation.set(.13, position[2] * .05, -.14);
+      group.add(sphere);
+      scene.add(group);
+      addTarget(body.id, sphere, body, size, 'deep');
+      spinners.push({ object: sphere, speed: .035 });
+    }
   }
 
   let mode = 'orbit';
   loading.querySelector('span').textContent = '正在连接星际航线';
   let selectedId = null;
   let hoveredId = null;
-  let labelsVisible = true;
+  let labelsVisible = false;
   let paused = reducedMotion;
   let touring = false;
   let tourTimer = 0;
@@ -567,7 +461,11 @@ export function mountUniverse(root, bodies, categories) {
   let tween = null;
   let yaw = 0;
   let pitch = 0;
-  let lookDragging = false;
+  let lookPointer = null;
+  let flightSpeed = 24;
+  let dashAt = -Infinity;
+  let dashDistance = 0;
+  const dashDirection = new THREE.Vector3();
   let pointerStart = null;
   let lastPointer = null;
   let lastFrame = 0;
@@ -635,6 +533,13 @@ export function mountUniverse(root, bodies, categories) {
     showRealPhoto();
   }
 
+  const currentRegion = buildRegionMenu(root, Array.from(regionViews.keys()), title => {
+    if (title === '太阳系') resetView();
+    else focusRegion(title);
+  }, signal);
+  currentRegion('太阳系');
+  const bodySelection = createBodySelection(root, id => flyTo(id), signal);
+
   function objectPosition(target, out = new THREE.Vector3()) {
     return target.object.getWorldPosition(out);
   }
@@ -655,7 +560,7 @@ export function mountUniverse(root, bodies, categories) {
       <button class="universe-icon-button universe-info-close" aria-label="关闭天体详情">×</button>
       ${body.img ? `<div class="universe-info-image-wrap"><img class="universe-info-image" src="assets/img/${esc(body.img)}.webp" alt="${esc(body.name)}真实观测影像"><span>REAL OBSERVATION · 真实观测影像</span></div>` : ''}
       <div class="universe-info-content">
-        <p class="universe-eyebrow">${esc(body.cat || body.type || '天体')} · ${target.kind === 'deep' ? '三维构象 / 真实影像' : '太阳系'}</p>
+        <p class="universe-eyebrow">${esc(body.cat || body.type || '天体')} · ${target.kind === 'deep' ? '星体模型 / 观测影像' : '太阳系'}</p>
         <h2>${esc(body.name)}</h2>
         <p class="universe-info-en">${esc(body.en || '')}</p>
         <p class="universe-info-meta">${esc(body.dist || body.meta || '')}</p>
@@ -667,7 +572,7 @@ export function mountUniverse(root, bodies, categories) {
           ${id === 'earth' ? '<button class="btn small" data-earth-info-locate>定位我的位置</button>' : ''}
           ${byId.has(id) ? `<a class="btn small" href="#/object/${encodeURIComponent(id)}">完整档案</a>` : ''}
         </div>
-        ${body.credit ? `<p class="universe-credit">星域三维形体仅用于选星导航 · 原始影像：${esc(body.credit.artist)} · ${esc(body.credit.license)}</p>` : ''}
+        ${body.credit ? `<p class="universe-credit">球形模型用于选星导航 · 原始影像：${esc(body.credit.artist)} · ${esc(body.credit.license)}</p>` : ''}
       </div>`;
     info.classList.add('open');
     onActivate(info.querySelector('.universe-info-close'), closeInfo);
@@ -683,6 +588,7 @@ export function mountUniverse(root, bodies, categories) {
   }
 
   function closeInfo() {
+    bodySelection.clear();
     info.classList.remove('open');
     if (root.classList.contains('photo-immersing')) {
       setImmersionInfo(false);
@@ -703,41 +609,67 @@ export function mountUniverse(root, bodies, categories) {
     root.querySelector('[data-action="tour"]').setAttribute('aria-pressed', 'false');
   }
 
+  const flightPad = bindFlightPad(root, signal, () => {
+    const now = performance.now();
+    if (mode !== 'fly' || now - dashAt < 440) return;
+    dashAt = now;
+    dashDistance = 0;
+    camera.getWorldDirection(dashDirection);
+    root.classList.add('is-dashing');
+  });
+
+  function stopFlightInput() {
+    pressed.clear();
+    flightPad.reset();
+    lookPointer = null;
+    lastPointer = null;
+    pointerStart = null;
+    flightSpeed = 24;
+    dashAt = -Infinity;
+    dashDistance = 0;
+    root.classList.remove('is-dashing', 'is-boosting');
+  }
+
   function setMode(nextMode) {
     if (globe.active) return;
+    if (mode === nextMode) return;
+    stopFlightInput();
+    bodySelection.clear();
     mode = nextMode;
     stopTour();
+    const more = root.querySelector('.universe-more');
+    if (more) more.open = false;
     root.dataset.mode = mode;
     controls.enabled = mode === 'orbit';
-    root.querySelectorAll('[data-mode]').forEach(button => {
-      const active = button.dataset.mode === mode;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
+    const modeButton = root.querySelector('[data-action="flight"]');
+    modeButton.classList.toggle('active', mode === 'fly');
+    modeButton.setAttribute('aria-pressed', String(mode === 'fly'));
+    modeButton.textContent = mode === 'fly' ? '退出飞行' : '自由飞行';
     if (mode === 'fly') {
       tween = null;
       const euler = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
       pitch = euler.x;
       yaw = euler.y;
       root.querySelector('#universe-flight-pad').classList.add('visible');
-      root.querySelector('#universe-context-hint').textContent = '拖动转向 · 滚轮推进 · WASD 移动 · QE 升降';
+      root.querySelector('#universe-context-hint').textContent = '摇杆移动 · 拖动星空转向';
     } else {
-      pressed.clear();
-      mobileMoves.clear();
       controls.target.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(25));
       controls.update();
       root.querySelector('#universe-flight-pad').classList.remove('visible');
-      root.querySelector('#universe-context-hint').textContent = '拖动环绕 · 滚轮缩放 · 点击天体 · 沉浸观赏';
+      root.querySelector('#universe-context-hint').textContent = '拖动环绕 · 双指缩放 · 点天体聚焦并显示名称';
     }
   }
 
   function openTarget(id) {
     const target = targets.get(id);
-    if (!target) return;
-    flyTo(id, id === 'earth' || !target.data.img);
+    if (!target || immersive) return;
+    bodySelection.choose(id, target.data.name, () => {
+      info.classList.remove('open');
+      flyTo(id, false, false);
+    });
   }
 
-  function flyTo(id, immersiveView = false) {
+  function flyTo(id, immersiveView = false, showInfo = true) {
     const target = targets.get(id);
     if (!target) return;
     const useGlobe = id === 'earth' && immersiveView;
@@ -762,14 +694,14 @@ export function mountUniverse(root, bodies, categories) {
     }
     stopTour();
     if (mode !== 'orbit') setMode('orbit');
-    select(id);
+    select(id, showInfo);
     selectionRing.visible = !immersive;
     if (useGlobe) {
       tween = null;
       globe.enter();
       return;
     }
-    if (target.data.img && !immersiveView) showRealPhoto();
+    if (showInfo && target.data.img && !immersiveView) showRealPhoto();
     const destinationTarget = objectPosition(target);
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov * .5));
     const fitted = Math.max(target.size / tan, target.size / (tan * camera.aspect)) * 1.25;
@@ -780,7 +712,7 @@ export function mountUniverse(root, bodies, categories) {
     const destination = destinationTarget.clone().add(offset);
     tween = {
       start: performance.now(), duration: reducedMotion ? 1 : 1900,
-      fromPosition: camera.position.clone(), toPosition: destination,
+      fromPosition: camera.position.clone(), toPosition: destination, offset, body: target,
       fromTarget: controls.target.clone(), toTarget: destinationTarget.clone()
     };
   }
@@ -798,10 +730,13 @@ export function mountUniverse(root, bodies, categories) {
   }
 
   function resetView() {
+    currentRegion('太阳系');
     globe.exit();
     root.classList.remove('is-earth');
     stopTour();
     if (mode !== 'orbit') setMode('orbit');
+    root.querySelector('#universe-context-hint').textContent = '点星区或天体切换视角';
+    root.querySelector('#universe-browser').classList.remove('open');
     closeInfo();
     tween = {
       start: performance.now(), duration: reducedMotion ? 1 : 1700,
@@ -813,6 +748,7 @@ export function mountUniverse(root, bodies, categories) {
   function focusRegion(title) {
     const view = regionViews.get(title);
     if (!view) return;
+    currentRegion(title);
     if (globe.active) globe.exit();
     immersive = false;
     root.classList.remove('is-immersing', 'is-earth', 'photo-immersing', 'show-immersion-info', 'show-real-photo');
@@ -833,7 +769,7 @@ export function mountUniverse(root, bodies, categories) {
       toPosition: view.center.clone().add(new THREE.Vector3(distance * .18, distance * .3, distance)),
       fromTarget: controls.target.clone(), toTarget: view.center.clone()
     };
-    root.querySelector('#universe-context-hint').textContent = `${title} · 点击天体沉浸观赏，或选择其他专题`;
+    root.querySelector('#universe-context-hint').textContent = `${title} · 点天体聚焦并显示名称`;
   }
 
   function toggleTour() {
@@ -872,10 +808,10 @@ export function mountUniverse(root, bodies, categories) {
         <i>前往</i>
       </button>`).join('') : '<p class="universe-empty">这片星域没有找到匹配的天体。</p>';
     results.querySelectorAll('[data-id]').forEach(button => {
-      onActivate(button, () => {
+      button.addEventListener('click', () => {
         openTarget(button.dataset.id);
         root.querySelector('#universe-browser').classList.remove('open');
-      });
+      }, { signal });
     });
     root.querySelector('#universe-result-count').textContent = `${list.length} 个目标`;
   }
@@ -901,11 +837,11 @@ export function mountUniverse(root, bodies, categories) {
       setImmersionInfo(!root.classList.contains('show-immersion-info'));
     }
     if (action === 'tour') toggleTour();
+    if (action === 'flight') setMode(mode === 'orbit' ? 'fly' : 'orbit');
     if (action === 'labels') {
       labelsVisible = !labelsVisible;
       button.classList.toggle('active', labelsVisible);
       button.setAttribute('aria-pressed', String(labelsVisible));
-      labelsLayer.classList.toggle('hidden', !labelsVisible);
     }
     if (action === 'pause') {
       paused = !paused;
@@ -920,9 +856,7 @@ export function mountUniverse(root, bodies, categories) {
       else root.requestFullscreen?.().catch(() => {});
     }
   }));
-  root.querySelectorAll('[data-mode]').forEach(button => onActivate(button, () => setMode(button.dataset.mode)));
-  root.querySelector('[data-action="labels"]').classList.add('active');
-  root.querySelector('[data-action="labels"]').setAttribute('aria-pressed', 'true');
+  root.querySelector('[data-action="labels"]').setAttribute('aria-pressed', 'false');
   root.querySelector('[data-action="pause"]').textContent = paused ? '继续运动' : '暂停运动';
   root.querySelector('[data-action="pause"]').classList.toggle('active', paused);
   root.querySelector('[data-action="pause"]').setAttribute('aria-pressed', String(paused));
@@ -941,17 +875,18 @@ export function mountUniverse(root, bodies, categories) {
   }
 
   renderer.domElement.addEventListener('pointerdown', event => {
+    if (mode === 'fly' && (lookPointer !== null || event.button !== 0)) return;
     pointerStart = { x: event.clientX, y: event.clientY };
     lastPointer = { x: event.clientX, y: event.clientY };
     if (mode === 'fly') {
-      lookDragging = true;
+      lookPointer = event.pointerId;
       renderer.domElement.setPointerCapture?.(event.pointerId);
     } else {
       tween = null;
     }
   }, { signal });
   renderer.domElement.addEventListener('pointermove', event => {
-    if (mode === 'fly' && lookDragging && lastPointer) {
+    if (mode === 'fly' && lookPointer === event.pointerId && lastPointer) {
       yaw -= (event.clientX - lastPointer.x) * .0031;
       pitch -= (event.clientY - lastPointer.y) * .0031;
       pitch = THREE.MathUtils.clamp(pitch, -Math.PI * .49, Math.PI * .49);
@@ -963,9 +898,9 @@ export function mountUniverse(root, bodies, categories) {
     const target = hitTest(event);
     hoveredId = target?.id || null;
     renderer.domElement.style.cursor = target ? 'pointer' : mode === 'fly' ? 'crosshair' : 'grab';
-    if (target) {
+    if (target && selectedId === target.id) {
       const rect = root.getBoundingClientRect();
-      tooltip.textContent = `${target.data.name} · 点击查看`;
+      tooltip.textContent = `${target.data.name} · 再点查看详情`;
       tooltip.style.left = `${event.clientX - rect.left + 15}px`;
       tooltip.style.top = `${event.clientY - rect.top + 15}px`;
       tooltip.classList.add('visible');
@@ -974,7 +909,8 @@ export function mountUniverse(root, bodies, categories) {
     }
   }, { signal });
   renderer.domElement.addEventListener('pointerup', event => {
-    lookDragging = false;
+    if (mode === 'fly' && lookPointer !== event.pointerId) return;
+    lookPointer = null;
     if (pointerStart && Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) < 6) {
       const target = hitTest(event);
       if (target) openTarget(target.id);
@@ -982,16 +918,15 @@ export function mountUniverse(root, bodies, categories) {
     pointerStart = null;
     lastPointer = null;
   }, { signal });
-  renderer.domElement.addEventListener('pointercancel', () => {
-    lookDragging = false;
-    pointerStart = null;
-    lastPointer = null;
-  }, { signal });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    renderer.domElement.addEventListener(type, event => {
+      if (mode === 'fly' && lookPointer !== event.pointerId) return;
+      lookPointer = null;
+      pointerStart = null;
+      lastPointer = null;
+    }, { signal });
+  }
   renderer.domElement.addEventListener('pointerleave', () => tooltip.classList.remove('visible'), { signal });
-  renderer.domElement.addEventListener('dblclick', event => {
-    const target = hitTest(event);
-    if (target) flyTo(target.id);
-  }, { signal });
   renderer.domElement.addEventListener('wheel', event => {
     if (mode !== 'fly') return;
     event.preventDefault();
@@ -1006,7 +941,7 @@ export function mountUniverse(root, bodies, categories) {
       root.querySelector('#universe-browser').classList.remove('open');
       root.querySelector('#universe-help').classList.remove('open');
     }
-    if (event.code === 'KeyF' && !event.ctrlKey && !event.metaKey) setMode(mode === 'orbit' ? 'fly' : 'orbit');
+    if (event.code === 'KeyF' && !event.repeat && !event.ctrlKey && !event.metaKey) setMode(mode === 'orbit' ? 'fly' : 'orbit');
     if (mode === 'fly' && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight'].includes(event.code)) {
       event.preventDefault();
       pressed.add(event.code);
@@ -1014,16 +949,10 @@ export function mountUniverse(root, bodies, categories) {
     }
   }, { signal });
   addEventListener('keyup', event => pressed.delete(event.code), { signal });
-  addEventListener('blur', () => { pressed.clear(); mobileMoves.clear(); lookDragging = false; }, { signal });
-
-  root.querySelectorAll('[data-fly]').forEach(button => {
-    button.addEventListener('pointerdown', event => {
-      event.preventDefault();
-      button.setPointerCapture?.(event.pointerId);
-      mobileMoves.add(button.dataset.fly);
-    }, { signal });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => button.addEventListener(type, () => mobileMoves.delete(button.dataset.fly), { signal }));
-  });
+  addEventListener('blur', stopFlightInput, { signal });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopFlightInput();
+  }, { signal });
 
   function resize() {
     const width = stage.clientWidth;
@@ -1054,7 +983,8 @@ export function mountUniverse(root, bodies, categories) {
       const inFront = toObject.dot(cameraDirection) > 0;
       const maxDistance = item.kind === 'planet' ? 310 : item.kind === 'region' ? 690 : 155;
       const important = item.id === selectedId || item.id === hoveredId;
-      const visible = inFront && projected.z > -1 && projected.z < 1 && (distance < maxDistance || important)
+      const visible = (item.kind === 'region' || labelsVisible || selectedId === item.id)
+        && inFront && projected.z > -1 && projected.z < 1 && (distance < maxDistance || important)
         && Math.abs(projected.x) < 1.08 && Math.abs(projected.y) < 1.08;
       item.label.style.display = visible ? '' : 'none';
       if (!visible) continue;
@@ -1063,16 +993,30 @@ export function mountUniverse(root, bodies, categories) {
     }
   }
 
-  function updateFlight(delta) {
-    const forward = Number(pressed.has('KeyW') || mobileMoves.has('forward')) - Number(pressed.has('KeyS') || mobileMoves.has('backward'));
-    const right = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA'));
-    const up = Number(pressed.has('KeyE') || mobileMoves.has('up')) - Number(pressed.has('KeyQ') || mobileMoves.has('down'));
-    if (!forward && !right && !up) return;
-    const fast = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
-    const speed = delta * (fast ? 75 : 24);
-    camera.translateZ(-forward * speed);
-    camera.translateX(right * speed);
-    camera.translateY(up * speed);
+  function updateFlight(delta, now) {
+    const boosted = flightPad.boosting(now);
+    root.classList.toggle('is-boosting', boosted);
+    const { x, y } = flightPad.vector;
+    let forward = Number(pressed.has('KeyW')) - Number(pressed.has('KeyS')) - y;
+    const right = Number(pressed.has('KeyD')) - Number(pressed.has('KeyA')) + x;
+    const up = Number(pressed.has('KeyE')) - Number(pressed.has('KeyQ')) + flightPad.rise;
+    if (boosted && !forward && !right && !up) forward = 1;
+    const sprint = boosted || pressed.has('ShiftLeft') || pressed.has('ShiftRight');
+    flightSpeed += ((sprint ? 96 : 24) - flightSpeed) * (1 - Math.exp(-delta * 7));
+    const speed = delta * flightSpeed / Math.max(1, Math.hypot(forward, right, up));
+    if (forward || right || up) {
+      camera.translateZ(-forward * speed);
+      camera.translateX(right * speed);
+      camera.translateY(up * speed);
+    }
+
+    if (dashDistance < 50 && Number.isFinite(dashAt)) {
+      const progress = Math.min(1, (now - dashAt) / (reducedMotion ? 1 : 285));
+      const traveled = 50 * (1 - Math.pow(1 - progress, 3));
+      camera.position.addScaledVector(dashDirection, traveled - dashDistance);
+      dashDistance = traveled;
+      if (progress >= 1) root.classList.remove('is-dashing');
+    }
   }
 
   function animate(now) {
@@ -1093,8 +1037,12 @@ export function mountUniverse(root, bodies, categories) {
       }
       asteroids.rotation.y += delta * .002;
     }
-    if (mode === 'fly') updateFlight(delta);
+    if (mode === 'fly') updateFlight(delta, now);
     if (tween) {
+      if (tween.body) {
+        tween.toTarget.copy(objectPosition(tween.body));
+        tween.toPosition.copy(tween.toTarget).add(tween.offset);
+      }
       const t = Math.min(1, (now - tween.start) / tween.duration);
       const eased = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       camera.position.lerpVectors(tween.fromPosition, tween.toPosition, eased);
@@ -1102,17 +1050,18 @@ export function mountUniverse(root, bodies, categories) {
       if (t === 1) tween = null;
     }
     globe.update(now);
-    controls.update();
+    if (mode === 'orbit') controls.update();
     if (selectedId) {
       const target = targets.get(selectedId);
       if (target) selectionRing.position.copy(objectPosition(target));
-      selectionRing.material.opacity = .19 + Math.sin(elapsed * 2.4) * .06;
+      selectionRing.material.opacity = .19;
       selectionRing.visible = !immersive;
     }
     if (now - lastFrame > 28) {
       updateLabels();
       lastFrame = now;
     }
+    sky.position.copy(camera.position);
     renderer.render(globe.active ? globe.scene : scene, camera);
   }
   frameId = requestAnimationFrame(animate);
@@ -1145,6 +1094,7 @@ export function mountUniverse(root, bodies, categories) {
         });
       }
     });
+    textures.add(skyMap);
     textures.forEach(texture => texture.dispose());
     materials.forEach(material => material.dispose());
     geometries.forEach(geometry => geometry.dispose());

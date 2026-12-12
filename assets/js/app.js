@@ -103,91 +103,49 @@ function tonightContext() {
 }
 
 /* ---------------- 视图 ---------------- */
-function viewHome() {
-  const { phase, moon, planets } = tonightContext();
-  const visible = planets.filter(p => p.alt > 5).sort((a, b) => b.alt - a.alt);
-  const featured = BODIES.slice(0, 3);
+function shortcut(href, title, description) {
+  return `<a class="card feature" href="#/${href}"><h3>${title}</h3><p>${description}</p><span class="more" aria-hidden="true">↗</span></a>`;
+}
 
-  const bg = (BODIES.find(x => x.id === 'os_cosmiccliffs') || BODIES[0]).img;
+function viewHome() {
+  const bg = (BODIES.find(body => body.id === 'os_cosmiccliffs') || BODIES[0]).img;
   return `
-  <section class="hero">
+  <section class="hero space-entry">
     <div class="hero-bg" style="background-image:url('assets/img/${bg}.webp')"></div>
     <div class="hero-inner">
-      <p class="kicker">OUTER SPACE · 天之外</p>
-      <h1>把整个宇宙<br>装进一屏</h1>
-      <p class="lede">${BODIES.length} 个深空天体 · ${CATS.length} 个分类 · 真实望远镜影像<br>
-      从哈勃到韦伯，从猎户座大星云到人马座 A*。</p>
-      <div class="hero-actions">
-        <a class="btn primary" href="#/universe">进入三维宇宙</a>
-        <a class="btn" href="#/catalog">浏览天体库</a>
-        <a class="btn" href="#/tonight">今晚能看什么</a>
-      </div>
-    </div>
-    <div class="hero-strip">
-      <div class="strip-item">
-        <span class="strip-label">此刻月相</span>
-        <div class="strip-moon">${moonPath(phase.illum, phase.phaseAngle < 180)}</div>
-        <span class="strip-value">${phase.name} · ${Math.round(phase.illum * 100)}%</span>
-      </div>
-      <div class="strip-item">
-        <span class="strip-label">月亮高度</span>
-        <span class="strip-big">${moon.alt > 0 ? Math.round(moon.alt) + '°' : '地平线下'}</span>
-        <span class="strip-value">${moon.alt > 0 ? compass(moon.az) + '方' : '适合深空观测'}</span>
-      </div>
-      <div class="strip-item">
-        <span class="strip-label">此刻可见行星</span>
-        <span class="strip-big">${visible.length} 颗</span>
-        <span class="strip-value">${visible.slice(0, 3).map(p => p.cn).join(' · ') || '暂无'}</span>
-      </div>
+      <p class="kicker"><i class="space-beacon" aria-hidden="true"></i>HarmoTJU · 天之外</p>
+      <h1>从地球出发</h1>
+      <p class="lede">穿过星云，近看行星，读懂真实的宇宙影像。</p>
+      <div class="hero-actions"><a class="btn primary" href="#/universe">开始三维漫游 ↗</a></div>
     </div>
   </section>
-
-  <section class="section">
-    <div class="section-head">
-      <h2>从这里开始</h2>
-      <p>三条路径：认识天体、看清今晚、把它们拍下来。</p>
-    </div>
+  <section class="section space-hub">
+    <h2>选择你的探索方向</h2>
     <div class="cards three">
-      <a class="card feature" href="#/catalog">
-        <h3>天体库</h3>
-        <p>${BODIES.length} 个天体，按恒星摇篮、星云余烬、星系之舞、引力深渊等分类。</p>
-        <span class="more">浏览 →</span>
-      </a>
-      <a class="card feature" href="#/tonight">
-        <h3>今晚可见</h3>
-        <p>实时计算月相、太阳暮光与行星方位，告诉你今晚该看什么。</p>
-        <span class="more">查看 →</span>
-      </a>
-      <a class="card feature" href="#/guide">
-        <h3>观测指南</h3>
-        <p>光污染、器材、参数、星桥法 —— 从零到能自己找到目标。</p>
-        <span class="more">学习 →</span>
-      </a>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="section-head">
-      <h2>推荐天体</h2>
-      <a class="link" href="#/catalog">全部 ${BODIES.length} 个 →</a>
-    </div>
-    <div class="grid">${featured.map(cardHTML).join('')}</div>
-  </section>
-
-  <section class="section">
-    <div class="section-head">
-      <h2>最新文章</h2>
-      <a class="link" href="#/articles">全部 →</a>
-    </div>
-    <div class="cards three">
-      ${DATA.articles.slice(0, 3).map(a => `
-        <a class="card" href="#/article/${a.id}">
-          <h3>${esc(a.title)}</h3>
-          <p>${esc(a.subtitle || '')}</p>
-          <span class="more">阅读 ${a.read || 5} 分钟 →</span>
-        </a>`).join('')}
+      ${shortcut('catalog', '查找天体', '按类别或名称查找天体，浏览真实望远镜影像。')}
+      ${shortcut('observe', '计划观测', '查今晚的月相、行星方位和近期天象。')}
+      ${shortcut('resources', '浏览资料', '影像、每日一图、科普文章和天文术语。')}
     </div>
   </section>`;
+}
+
+function viewObserve() {
+  return `<section class="section first space-hub"><div class="section-head"><h2>计划观测</h2></div>
+    <div class="cards three">
+      ${shortcut('tonight', '今晚可见', '查看当地月相、暮光和行星升落时间。')}
+      ${shortcut('events', '天象日历', '查找未来的流星雨、新月和满月。')}
+      ${shortcut('guide', '观测指南', '选择观测地点、器材和拍摄参数。')}
+    </div></section>`;
+}
+
+function viewResources() {
+  return `<section class="section first space-hub"><div class="section-head"><h2>天文资料</h2></div>
+    <div class="cards three">
+      ${shortcut('gallery', '深空影像', '浏览哈勃、韦伯等望远镜拍下的深空。')}
+      ${shortcut('apod', '今日天文图', '跟随 NASA 的每日影像探索宇宙。')}
+      ${shortcut('articles', '科普文章', '阅读观测故事、技术与天文发现。')}
+      ${shortcut('glossary', '天文词典', '快速查阅常见天文术语。')}
+    </div></section>`;
 }
 
 function cardHTML(b) {
@@ -206,7 +164,7 @@ function cardHTML(b) {
 
 function viewPeak() {
   return `<section class="peak" id="peak" aria-label="天之峰运动社区">
-    <div class="peak-loading"><p>天之峰 · PEAK</p><span>正在连接运动社区…</span></div>
+    <div class="peak-loading" role="status"><i class="peak-load-mark" aria-hidden="true"></i><p>正在进入天之峰</p><span>正在打开训练与运动社区</span></div>
   </section>`;
 }
 
@@ -231,11 +189,10 @@ function viewUniverse(initialId = '') {
       </div>
     </header>
 
-    <div class="universe-welcome" aria-hidden="true">
-      <p>BEYOND THE BLUE</p>
-      <h1>星际，触手可及</h1>
-      <span>选择一个世界，让好奇带你抵达</span>
-    </div>
+    <nav class="universe-regions" id="universe-regions" aria-label="前往星区"></nav>
+    <button type="button" class="universe-selection" id="universe-selection" aria-live="polite" hidden>
+      <strong></strong><span>查看详情 ↗</span>
+    </button>
 
     <aside class="universe-browser" id="universe-browser" aria-label="天体索引">
       <div class="universe-panel-head">
@@ -245,7 +202,7 @@ function viewUniverse(initialId = '') {
       <div class="universe-search-wrap"><input class="universe-search" id="universe-search" type="search" placeholder="搜索行星、星云、星系…" autocomplete="off"></div>
       <div class="universe-category" id="universe-category"></div>
       <div class="universe-results" id="universe-results"></div>
-      <div class="universe-browser-foot">选择目标后，将自动穿越星域并靠近</div>
+      <div class="universe-browser-foot">先选天体，再点名称打开详情</div>
     </aside>
 
     <article class="universe-info" id="universe-info" aria-live="polite"></article>
@@ -286,45 +243,58 @@ function viewUniverse(initialId = '') {
     </section>
     <div class="universe-tooltip" id="universe-tooltip"></div>
 
-    <div class="universe-flight-pad" id="universe-flight-pad" aria-label="飞行方向控制">
-      <button data-fly="forward">前进</button><button data-fly="backward">后退</button>
-      <button data-fly="up">上升</button><button data-fly="down">下降</button>
+    <div class="universe-warp" aria-hidden="true"></div>
+    <div class="universe-flight-pad" id="universe-flight-pad" aria-label="自由飞行控制">
+      <div class="flight-steer">
+        <button type="button" class="flight-stick" data-flight-stick aria-label="移动摇杆；键盘可用 W、A、S、D"><span aria-hidden="true"></span></button>
+        <small>移动</small>
+      </div>
+      <div class="flight-actions">
+        <div class="flight-altitude">
+          <button type="button" data-fly="up" aria-label="上升">↑</button>
+          <button type="button" data-fly="down" aria-label="下降">↓</button>
+        </div>
+        <button type="button" class="flight-thrust" data-flight-boost aria-label="推进，长按加速，双击闪进"><strong>推进</strong><small>长按加速 · 双击闪进</small></button>
+      </div>
     </div>
 
-    <p class="universe-context-hint" id="universe-context-hint">拖动环绕 · 滚轮缩放 · 点击天体 · 沉浸观赏</p>
+    <p class="universe-context-hint" id="universe-context-hint">拖动环绕 · 双指缩放 · 点天体聚焦并显示名称</p>
     <nav class="universe-toolbar" aria-label="宇宙探索工具">
-      <div class="universe-mode-switch">
-        <button class="active" data-mode="orbit" aria-pressed="true">环绕观察</button>
-        <button data-mode="fly" aria-pressed="false">自由飞行</button>
-      </div>
-      <button data-action="browser">天体索引</button>
+      <button data-action="browser">查找天体</button>
       <button data-action="tour" aria-pressed="false">自动巡航</button>
+      <button data-action="flight" aria-pressed="false">自由飞行</button>
       <button data-action="reset">返回全景</button>
-      <span class="universe-toolbar-divider"></span>
-      <button data-action="labels">天体标签</button>
-      <button data-action="pause">暂停运动</button>
+      <details class="universe-more">
+        <summary>更多控制</summary>
+        <div class="universe-more-panel">
+          <button data-action="labels">天体标签</button>
+          <button data-action="pause">暂停运动</button>
+          <button data-action="compat">兼容渲染</button>
+        </div>
+      </details>
     </nav>
     <div class="universe-scale"><b>ARTISTIC STAR ATLAS</b>尺寸、距离与轨道为艺术化呈现</div>
 
     <section class="universe-help" id="universe-help" aria-label="操作指南">
       <button class="universe-icon-button" data-action="close-help" aria-label="关闭操作指南">×</button>
       <h2>你的宇宙漫游指南</h2>
-      <p>不必遵循路线，星光会带你找到方向。</p>
+      <p>初次漫游可以打开天体索引，也可以启动自动巡航。</p>
       <div class="universe-help-grid">
         <div><b>环绕观察</b><span>拖动旋转视角，滚轮或双指缩放，右键拖动平移。</span></div>
-        <div><b>自由飞行</b><span>拖动转向，WASD 移动，QE 升降，Shift 加速，滚轮推进。</span></div>
-        <div><b>认识天体</b><span>单击或搜索天体，镜头靠近的同时显示旁边的高清真实影像；再点“沉浸观赏”全屏欣赏动态照片。点击专题名称可前往整片星域。</span></div>
-        <div><b>三维地球仪</b><span>点击地球后拖动旋转、滚轮或双指缩放，地名会随视野逐级细化；授权后可定位自己的位置。</span></div>
-        <div><b>触屏操作</b><span>单指拖动、双指缩放；飞行模式可用右侧方向按钮。</span></div>
+        <div><b>自由飞行</b><span>左摇杆移动，拖动星空转向；长按「推进」加速，双击闪进。键盘仍可用 WASD、QE 和 Shift。</span></div>
+        <div><b>认识天体</b><span>点星区名称，将镜头对准那片星域。点天体先显示名称，再点名称或同一个天体打开详情。</span></div>
+        <div><b>三维地球仪</b><span>打开地球详情后选择「探索地球仪」，即可拖动旋转或缩放，地名会随视野逐级细化；授权后可定位自己的位置。</span></div>
+        <div><b>触屏操作</b><span>环绕时单指旋转、双指缩放；飞行时右侧箭头可持续升降。</span></div>
         <div><b>快捷键</b><span>F 切换飞行模式，Esc 返回星域或关闭面板。</span></div>
         <div><b>自动巡航</b><span>沿着精选路线探访行星、星云、星系与黑洞。</span></div>
       </div>
-      <p class="universe-help-note">这是用于欣赏与科普的艺术化星图，尺寸、距离、位置和运动速度不按真实比例，不能用于天文定位。深空天体使用程序化三维模型进行选星导航，点击与沉浸观赏均展示本地原始观测影像；行星表面纹理来自 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>（CC BY 4.0）。地球仪使用高德中文地图与本地中文地理标签：全球展示国家、地区和主要地理名称，中国境内可逐级查看城市、道路和地点；详细地图与定位需要联网，定位仅在你的授权后进行。</p>
+      <p class="universe-help-note">银河带来自 NASA/Goddard Space Flight Center Scientific Visualization Studio，星表含 ESA/Gaia/DPAC 的 Gaia DR2。背景叠加了艺术化星云与远星。<a href="https://svs.gsfc.nasa.gov/4851/" target="_blank" rel="noopener">Deep Star Maps 2020</a></p>
+      <p class="universe-help-note">星域中的距离、大小和运动为艺术化呈现。深空球体使用观测影像作为纹理，打开详情可查看原始影像。行星表面纹理来自 <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>（CC BY 4.0）。地球仪使用高德中文地图与本地地理标签，详细地图与定位需要联网，定位仅在你的授权后进行。</p>
     </section>
 
     <div class="universe-loading" id="universe-loading">
       <div class="universe-load-mark"></div>
-      <p>正在展开星域</p><span>让每一束远光，抵达你的眼前</span>
+      <p>正在展开星域</p><span>正在准备三维场景与天体影像</span>
       <div class="universe-load-track"><i id="universe-progress"></i></div>
     </div>
   </section>`;
@@ -604,13 +574,14 @@ function apodSourceUrl(data) {
     : 'https://apod.nasa.gov/apod/astropix.html';
 }
 
-async function viewArticles() {
-  let daily;
+async function loadDailyArticle(slot) {
+  if (!navigator.onLine) return;
   try {
     const data = await getApod();
+    if (!slot.isConnected) return;
     const source = apodSourceUrl(data);
     const image = data.media_type === 'image' && data.url;
-    daily = `<article class="daily-article${image ? '' : ' no-media'}">
+    slot.innerHTML = `<article class="daily-article${image ? '' : ' no-media'}">
       ${image ? `<a class="daily-article-media" href="${source}" target="_blank" rel="noopener noreferrer"><img src="${esc(data.url)}" alt="${esc(data.title)}"></a>` : ''}
       <div class="daily-article-content">
         <p class="kicker">DAILY SCIENCE · NASA APOD</p>
@@ -625,12 +596,16 @@ async function viewArticles() {
       </div>
     </article>`;
   } catch {
-    const a = DATA.articles[new Date().getDate() % DATA.articles.length];
-    daily = `<article class="daily-article no-media">
+    // The built-in article list remains available when NASA is unreachable.
+  }
+}
+
+function viewArticles() {
+  const a = DATA.articles[new Date().getDate() % DATA.articles.length];
+  const daily = `<article class="daily-article no-media">
       <div class="daily-article-content">
         <p class="kicker">每日精选 · 离线阅读</p>
         <h3>${esc(a.title)}</h3>
-        <p class="daily-article-date">NASA 每日内容暂时无法连接，今天为你推荐本站中文科普。</p>
         <p class="daily-article-text">${esc(a.subtitle || '')}</p>
         <div class="daily-article-actions">
           <a class="btn primary small" href="#/article/${a.id}">阅读今日中文精选 →</a>
@@ -638,11 +613,10 @@ async function viewArticles() {
         </div>
       </div>
     </article>`;
-  }
   return `
   <section class="section first">
     <div class="section-head"><h2>科普文章</h2><p>每天一篇权威精选，也保留值得细读的中文长文</p></div>
-    ${daily}
+    <div data-daily-article>${daily}</div>
     <div class="section-head sub"><h2>经典科普专栏</h2><p>${DATA.articles.length} 篇中文长文 · 写给想认真看星星的人</p></div>
     <div class="cards two">
       ${DATA.articles.map(a => `
@@ -725,6 +699,8 @@ const routes = {
   'peak': viewPeak,
   'universe': viewUniverse,
   'catalog': viewCatalog,
+  'observe': viewObserve,
+  'resources': viewResources,
   'tonight': viewTonight,
   'events': viewEvents,
   'guide': viewGuide,
@@ -733,6 +709,25 @@ const routes = {
   'glossary': viewGlossary,
   'apod': viewApod
 };
+
+const portal = document.documentElement.dataset.portal;
+const portalBack = document.querySelector('.portal-back');
+const portalHome = portal === 'peak' ? '#/peak' : '#/';
+function isPortalHome() {
+  return (location.hash || '#/').replace(/\/$/, '') === portalHome.replace(/\/$/, '');
+}
+window.harmoBack = () => {
+  if (window.harmoCompanion?.closeIfOpen()) return true;
+  if (!portal || isPortalHome()) return false;
+  location.replace(portalHome);
+  return true;
+};
+if (portal) {
+  portalBack.hidden = false;
+  portalBack.addEventListener('click', () => {
+    if (!window.harmoBack()) window.harmoPortal?.close();
+  });
+}
 
 let disposeUniverse = null;
 let disposePeak = null;
@@ -747,7 +742,17 @@ async function render() {
   document.body.classList.remove('universe-open');
   document.body.classList.toggle('peak-open', location.hash.replace(/^#\/?/, '').split('/')[0] === 'peak');
   const hash = location.hash.replace(/^#\/?/, '');
-  const [head, param] = hash.split('/');
+  const [head, param, mode] = hash.split('/');
+  if (portal) {
+    const backLabel = isPortalHome() ? '返回应用首页' : portal === 'peak' ? '返回天之峰首页' : '返回天之外首页';
+    portalBack.setAttribute('aria-label', backLabel);
+    portalBack.title = backLabel;
+    portalBack.querySelector('.portal-back-label').textContent = isPortalHome() ? '' : (portal === 'peak' ? '天之峰首页' : '天之外首页');
+  }
+  if ((portal === 'space' && head === 'peak') || (portal === 'peak' && head !== 'peak')) {
+    location.replace(portal === 'peak' ? '#/peak' : '#/');
+    return;
+  }
   let html;
 
   if (head === 'object') html = viewObject(param);
@@ -761,47 +766,79 @@ async function render() {
   bindView(head, param);
   bindStage();
   if (head === 'universe') mountUniverseView(version);
-  if (head === 'peak') mountPeakView(version);
+  if (head === 'peak') mountPeakView(version, param, mode);
   $('.brand-cn').textContent = head === 'peak' ? '天之峰' : '天之外';
   $('.brand-en').textContent = head === 'peak' ? 'PEAK' : 'OUTER SPACE';
+  const brand = $('.brand');
+  brand.href = head === 'peak' ? '#/peak' : '#/';
   document.title = head === 'peak' ? '天之峰 · 运动社区' : '天之外 · OUTER SPACE';
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === head));
+  const section = ['tonight', 'events', 'guide'].includes(head) ? 'observe' : ['gallery', 'apod', 'articles', 'article', 'glossary'].includes(head) ? 'resources' : head;
+  if (portal) window.harmoCompanion?.setScene(portal === 'peak' ? 'sport'
+    : ({ observe: 'observe', universe: 'universe', catalog: 'catalog', object: 'catalog' }[section] || 'space'));
+  document.querySelectorAll('[data-nav]').forEach(a => {
+    const current = a.dataset.nav === section;
+    a.classList.toggle('active', current);
+    if (current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
 }
 
 async function mountUniverseView(version) {
   document.body.classList.add('universe-open');
-  try {
-    const { mountUniverse } = await import('./universe.js?v=20261206-2');
-    if (version !== renderVersion) return;
-    const root = document.getElementById('universe');
-    disposeUniverse = mountUniverse(root, BODIES, CATS);
-  } catch (error) {
-    console.error('三维星域启动失败：', error);
-    if (version !== renderVersion) return;
-    const loading = document.getElementById('universe-loading');
-    if (loading) {
-      loading.classList.add('failed');
-      loading.innerHTML = '<p>三维星域暂时未能启动</p><span>请使用支持 WebGL 的现代浏览器并开启硬件加速。</span><a class="btn" href="#/catalog">返回天体库</a>';
+  const root = document.getElementById('universe');
+  let compact = false;
+  async function openCompatibility() {
+    if (compact || version !== renderVersion) return;
+    compact = true;
+    disposeUniverse?.();
+    disposeUniverse = null;
+    try {
+      const { mountCompatibleUniverse } = await import('./universe_compat.js?v=20261210-14');
+      if (version === renderVersion) disposeUniverse = mountCompatibleUniverse(root, BODIES, CATS);
+    } catch (error) {
+      console.error('兼容星域启动失败：', error);
+      if (version !== renderVersion) return;
+      const loading = root.querySelector('#universe-loading') || document.createElement('div');
+      loading.className = 'universe-loading failed';
+      loading.innerHTML = '<p>星域资源读取失败</p><span>可以重新打开星域或查看望远镜影像。</span><a class="btn" href="#/catalog">查看天体库</a>';
+      root.append(loading);
     }
+  }
+  if (new URLSearchParams(location.search).get('render') === 'compat') {
+    await openCompatibility();
+    return;
+  }
+  try {
+    const { mountUniverse } = await import('./universe.js?v=20261210-14');
+    if (version !== renderVersion) return;
+    disposeUniverse = mountUniverse(root, BODIES, CATS);
+    root.querySelector('[data-action="compat"]')?.addEventListener('click', openCompatibility, { once: true });
+    root.querySelector('canvas')?.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      openCompatibility();
+    }, { once: true });
+  } catch (error) {
+    console.info('WebGL 不可用，切换到兼容星域。', error.message);
+    await openCompatibility();
   }
 }
 
-async function mountPeakView(version) {
+async function mountPeakView(version, section, mode) {
   try {
-    const { mountPeak } = await import('./peak.js?v=20261209-1');
+    const { mountPeak } = await import('./peak.js?v=20261209-9');
     if (version !== renderVersion) return;
     const root = document.getElementById('peak');
-    disposePeak = mountPeak(root);
+    disposePeak = mountPeak(root, section, mode);
   } catch (error) {
     console.error('天之峰运动社区启动失败：', error);
     if (version !== renderVersion) return;
     const root = document.getElementById('peak');
-    if (root) root.innerHTML = '<div class="peak-loading"><p>暂时未能进入天之峰</p><span>请刷新页面重试。</span><a class="btn" href="#/">返回天之外</a></div>';
+    if (root) root.innerHTML = '<div class="peak-loading"><p>暂时未能进入天之峰</p><span>请刷新页面重试。</span><button type="button" class="btn" onclick="location.reload()">重新打开</button></div>';
   }
 }
 
 /* ---------------- 交互绑定 ---------------- */
 function bindView(head, param) {
+  if (head === 'articles') loadDailyArticle($('[data-daily-article]', app));
   // 收藏
   document.querySelectorAll('[data-fav]').forEach(btn => {
     btn.addEventListener('click', e => {

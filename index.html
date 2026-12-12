@@ -7,15 +7,19 @@
 <meta name="description" content="天之外 —— 天文爱好者的深空图鉴：38 个真实望远镜影像、今晚可见天体、天象日历、观测与摄影指南。">
 <meta name="theme-color" content="#02060B">
 <script>
+  const portalSection = new URLSearchParams(location.search).get('section');
+  if (portalSection === 'space' || portalSection === 'peak') document.documentElement.dataset.portal = portalSection;
   /* 子目录托管时（如 https://user.gitee.io/repo 没有结尾斜杠）相对路径会解析错，
      这里补一个斜杠再继续，避免 CSS/JS 404 */
   if (!/\/$/.test(location.pathname) && !/\.html$/.test(location.pathname)) {
     location.replace(location.pathname + '/' + location.search + location.hash);
   }
 </script>
-<link rel="stylesheet" href="assets/css/app.css?v=20261206-2">
-<link rel="stylesheet" href="assets/css/universe.css?v=20261206-2">
-<link rel="stylesheet" href="assets/css/peak.css?v=20261206-2">
+<link rel="stylesheet" href="assets/css/app.css?v=20261210-16">
+<link rel="stylesheet" href="assets/css/universe.css?v=20261210-14">
+<link rel="stylesheet" href="assets/css/peak.css?v=20261209-9">
+<link rel="stylesheet" href="assets/companion/companion.css?v=20261210-19">
+<script defer src="assets/companion/companion.js?v=20261210-19" data-scene="space"></script>
 <script type="importmap">
   { "imports": { "three": "./assets/vendor/three.module.min.js" } }
 </script>
@@ -25,27 +29,29 @@
 <canvas id="stars" aria-hidden="true"></canvas>
 
 <header class="topbar">
+  <button type="button" class="portal-back" aria-label="返回应用首页" hidden><span aria-hidden="true">‹</span><span class="portal-back-label" aria-hidden="true"></span></button>
   <a class="brand" href="#/">
     <span class="dot"></span>
     <span class="brand-cn">天之外</span>
     <span class="brand-en">OUTER SPACE</span>
   </a>
-  <nav class="nav">
-    <a href="#/peak" data-nav="peak">天之峰</a>
-    <a href="#/universe" data-nav="universe">宇宙漫游</a>
+  <nav class="nav" aria-label="站内导航">
+    <a href="#/universe" data-nav="universe">三维漫游</a>
     <a href="#/catalog" data-nav="catalog">天体库</a>
-    <a href="#/tonight" data-nav="tonight">今晚</a>
-    <a href="#/events" data-nav="events">天象</a>
-    <a href="#/guide" data-nav="guide">指南</a>
-    <a href="#/gallery" data-nav="gallery">影像</a>
-    <a href="#/articles" data-nav="articles">文章</a>
-    <a href="#/glossary" data-nav="glossary">词典</a>
-    <a href="#/apod" data-nav="apod">每日一图</a>
+    <a href="#/observe" data-nav="observe">观测</a>
+    <a href="#/resources" data-nav="resources">资料</a>
+    <a href="#/peak" data-nav="peak">天之峰</a>
   </nav>
   <button class="nav-toggle" aria-label="菜单">☰</button>
 </header>
 
-<main id="view" class="view"></main>
+<main id="view" class="view">
+  <div class="portal-boot" role="status">
+    <div class="portal-boot-symbol" aria-hidden="true"><i></i></div>
+    <p class="boot-space">天之外</p><p class="boot-peak">天之峰</p>
+    <span class="boot-space">正在准备星域与观测入口</span><span class="boot-peak">正在打开训练与社区</span>
+  </div>
+</main>
 
 <footer class="footer">
   <p>天之外 · OUTER SPACE</p>
@@ -54,7 +60,7 @@
   <p class="dim">数据可离线浏览（首次访问后由浏览器缓存）。</p>
 </footer>
 
-<script type="module" src="assets/js/app.js?v=20261209-1"></script>
+<script type="module" src="assets/js/app.js?v=20261210-16"></script>
 <script>
   // 移动端菜单
   document.querySelector('.nav-toggle')?.addEventListener('click', () => {

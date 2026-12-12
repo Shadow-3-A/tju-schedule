@@ -7,6 +7,13 @@ const KINDS = {
   swim: { name: '游泳', en: 'SWIM', glyph: '泳', color: '#bca8ff' }
 };
 
+const MODE_DETAILS = {
+  run: { type: '户外 GPS', stats: '距离、配速、步频', note: '每 1 km 记一个分段。' },
+  bike: { type: '户外 GPS', stats: '实时速度、均速、爬升', note: '保存最高速度及每 5 km 分段。' },
+  walk: { type: '户外 GPS 与计步', stats: '步数、距离、步频', note: '计步传感器可用时显示步数。' },
+  swim: { type: '泳池计趟', stats: '趟数、距离、百米配速', note: '选 25 或 50 米池，游完一趟点一次。' }
+};
+
 const ATHLETES = [
   { id: 'a1', name: '夜航的鲸', kind: 'run', week: 68.4, total: 486.2, streak: 21 },
   { id: 'a2', name: '破风者', kind: 'bike', week: 61.2, total: 712.8, streak: 16 },
@@ -96,7 +103,10 @@ function activityDate(timestamp) {
   return new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date(timestamp));
 }
 
-export function mountPeak(root) {
+export function mountPeak(root, section = 'train', initialMode = '') {
+  const nativeTraining = window.harmoPortal || window.tjuPeak;
+  const pages = { train: '训练', community: '动态', ranking: '排行', challenges: '挑战' };
+  if (section !== 'modes' && !Object.prototype.hasOwnProperty.call(pages, section)) section = 'train';
   let state = loadState();
   let scope = 'week';
   let kind = 'all';
@@ -260,65 +270,87 @@ export function mountPeak(root) {
 
   function render() {
     const score = peakScore();
-    const ranking = leaders();
-    const myRank = ranking.find(item => item.me).rank;
     const weekly = weekDistance();
     const goal = number(state.profile.goal, 500) || 20;
     const goalPercent = Math.min(100, weekly / goal * 100);
     const filteredPosts = allPosts().filter(post => feed === 'mine' ? post.userId === 'me' : feed === 'following' ? state.follows.includes(post.userId) || post.userId === 'me' : true);
-    root.innerHTML = `
-      <section class="peak-hero">
-        <div class="peak-hero-copy">
-          <p class="peak-kicker">TIANJIN UNIVERSITY · SPORTS COMMUNITY</p>
-          <h1>一起，<em>向上。</em></h1>
-          <p class="peak-hero-lede">记录每一次出发，也为每一次坚持喝彩。<br>在天之峰，找到同路的人，遇见更强的自己。</p>
-          <div class="peak-hero-actions">
-            <button class="peak-primary" data-action="record">记录一次运动 <span>↗</span></button>
-            <button class="peak-secondary" data-action="native-track">运动打卡 · 四种模式</button>
-            <a class="peak-text-link" href="#/universe">返回天之外</a>
+    const navigation = `<nav class="peak-local-nav" aria-label="天之峰栏目">
+      ${Object.entries(pages).map(([page, label]) => `<a href="#/peak${page === 'train' ? '' : '/' + page}"${(page === section || page === 'train' && section === 'modes') ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
+    </nav>`;
+    const training = `
+      <section class="peak-opening" aria-labelledby="peak-title">
+        <div class="peak-hero">
+          <div class="peak-hero-copy">
+            <p class="peak-kicker">HarmoTJU 运动社区</p>
+            <h1 id="peak-title">天之<em>峰</em></h1>
+            <p class="peak-tagline">总要去看看，自己的巅峰在哪里。</p>
+            <div class="peak-hero-actions">
+              <button class="peak-primary" data-action="choose-mode">开始训练 <span aria-hidden="true">↗</span></button>
+              <button class="peak-secondary" data-action="record">补记运动</button>
+            </div>
           </div>
-          <div class="peak-community-note"><i></i><span>本机社区体验</span> · 你的发布与互动仅保存在当前浏览器，其他成员和榜单为演示数据</div>
+          <div class="peak-hero-visual" aria-hidden="true">
+            <svg viewBox="0 0 640 330" preserveAspectRatio="xMidYMid slice" fill="none"><path d="M-60 299 83 192l78 39 123-127 57 48L434 36l75 102 45-30 146 148"/><path d="m-60 324 143-97 78 42 123-127 57 52L434 63l75 105 45-32 146 131"/><path d="m-60 350 143-94 78 38 123-122 57 47L434 86l75 109 45-32 146 133"/><path d="m-60 383 143-97 78 38 123-126 57 50L434 118l75 110 45-40 146 134"/><path class="peak-route" d="M94 288c44-38 68-49 108-29 78 38 82-102 150-89 46 9 51-63 82-134"/><circle cx="434" cy="36" r="6"/></svg>
+          </div>
         </div>
-        <div class="peak-hero-visual" aria-hidden="true">
-          <svg viewBox="0 0 620 380" fill="none"><path d="M-20 335 145 142l72 82 92-151 143 172 64-72 124 162"/><path d="m-10 372 195-165 86 77 105-97 257 185"/><path class="peak-route" d="M36 306c105-12 67-109 174-95 89 12 58 98 161 65 79-25 82-91 174-94"/><circle cx="36" cy="306" r="6"/><circle cx="545" cy="182" r="6"/></svg>
-          <div class="peak-score-orbit"><span>PEAK SCORE</span><b>${score}</b><small>${level()} · 本周第 ${myRank} 名</small></div>
-          <span class="peak-float-stat one"><b>${formatNumber(weekly)}</b> 本周 km</span>
-          <span class="peak-float-stat two"><b>${streakDays()}</b> 连续打卡</span>
+        <div class="peak-mode-grid" aria-label="选择运动模式">
+          ${Object.entries(KINDS).map(([mode, sport]) => `<button type="button" data-action="mode" data-value="${mode}"><span class="mode-mark ${mode}" aria-hidden="true"></span><strong>${sport.name}</strong></button>`).join('')}
         </div>
+        <section class="peak-stats" aria-label="我的运动进度">
+          <div class="peak-goal"><span>本周里程</span><b>${formatNumber(weekly)}<small> / ${formatNumber(goal)} km</small></b>
+            <div role="progressbar" aria-label="本周目标" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(goalPercent)}"><i style="width:${goalPercent}%"></i></div>
+          </div>
+          <div><span>连续打卡</span><b>${streakDays()}<small> 天</small></b></div>
+          <div><span>巅峰值</span><b>${score}</b><p>${level()}</p></div>
+        </section>
       </section>
+    `;
 
-      <nav class="peak-local-nav" aria-label="天之峰栏目"><a href="#peak-community">社区动态</a><a href="#peak-ranking">巅峰排行</a><a href="#peak-challenges">共同挑战</a><span>PEAK / 永不止步</span></nav>
-
-      <section class="peak-stats" aria-label="我的运动概览">
-        <div><span>本周里程</span><b>${formatNumber(weekly)}<small> km</small></b><p>周目标 ${formatNumber(goal)} km</p></div>
-        <div><span>连续打卡</span><b>${streakDays()}<small> 天</small></b><p>今天也可以从一小段开始</p></div>
-        <div><span>巅峰值</span><b>${score}</b><p>当前等级 · ${level()}</p></div>
-        <div><span>我的排名</span><b>${myRank}<small> / ${ranking.length}</small></b><p>${scope === 'week' ? '本周' : '累计'} · ${kind === 'all' ? '全部运动' : KINDS[kind].name}</p></div>
-        <div class="peak-goal"><span>本周目标</span><b>${Math.round(goalPercent)}%</b><div><i style="width:${goalPercent}%"></i></div></div>
-      </section>
-
+    const modes = `
+      <section class="peak-modes" aria-labelledby="modes-title">
+        <header class="peak-modes-heading">
+          <div><h1 id="modes-title">选择训练模式</h1><p>选择运动类型，查看对应的实时数据。</p></div>
+          ${typeof nativeTraining?.start === 'function' ? '<button type="button" data-action="native-track">本机记录</button>' : ''}
+        </header>
+        <div class="peak-mode-cards">
+        ${Object.entries(KINDS).map(([id, sport]) => {
+          const details = MODE_DETAILS[id];
+          return `<button type="button" class="peak-mode-card ${id}" data-action="mode" data-value="${id}">
+            <div class="mode-card-header"><span>${details.type}</span><i aria-hidden="true">↗</i></div>
+            <strong>${sport.name}</strong><span class="mode-card-data">${details.stats}</span>
+            <small>${details.note}</small>
+          </button>`;
+        }).join('')}
+        </div>
+      </section>`;
+    const community = `
       <div class="peak-layout">
-        <main class="peak-community" id="peak-community">
-          <div class="peak-section-heading"><div><span>COMMUNITY PULSE</span><h2>同路人的每一程</h2></div><b>${filteredPosts.length} 条动态</b></div>
+        <section class="peak-community" id="peak-community">
+          <div class="peak-section-heading"><h2>社区动态</h2><b>${filteredPosts.length} 条动态</b></div>
           <form class="peak-composer" data-form="post">
-            <div class="peak-composer-top">${avatar(state.profile.name, true)}<textarea name="text" required maxlength="500" placeholder="分享今天的运动、路线或心情…" aria-label="动态内容"></textarea></div>
+            <div class="peak-composer-top">${avatar(state.profile.name, true)}<textarea name="text" required maxlength="500" placeholder="今天跑过哪条路，骑到了哪里？" aria-label="动态内容"></textarea></div>
             <div class="peak-composer-fields">
               <label>运动<select name="kind">${Object.entries(KINDS).map(([id, sport]) => `<option value="${id}">${sport.name}</option>`).join('')}</select></label>
-              <label>距离 km<input name="distance" type="number" min="0" max="1000" step="0.1" value="0" inputmode="decimal"></label>
-              <label>时长 min<input name="duration" type="number" min="0" max="100000" step="1" value="0" inputmode="numeric"></label>
+              <label>距离（km）<input name="distance" type="number" min="0" max="1000" step="0.1" value="0" inputmode="decimal"></label>
+              <label>用时（分）<input name="duration" type="number" min="0" max="100000" step="1" value="0" inputmode="numeric"></label>
               <button type="submit">发布动态</button>
             </div>
-            <p>填写有效距离后，会同步计入你的运动统计与榜单。</p>
+            <p>填写距离后，本条记录将计入本机运动统计。</p>
           </form>
           <div class="peak-feed-tabs"><button class="${feed === 'latest' ? 'active' : ''}" data-action="feed" data-value="latest">最新动态</button><button class="${feed === 'following' ? 'active' : ''}" data-action="feed" data-value="following">我的关注</button><button class="${feed === 'mine' ? 'active' : ''}" data-action="feed" data-value="mine">我的发布</button></div>
           <div class="peak-feed">${filteredPosts.map(postCard).join('') || '<div class="peak-empty"><b>这里还很安静</b><p>发布第一条动态，或去关注一位同路的人。</p></div>'}</div>
-        </main>
-        <div class="peak-sidebar">${leaderboard()}
+        </section>
+        <div class="peak-sidebar">
           <form class="peak-profile" data-form="profile"><span>我的社区名片</span><label>昵称<input name="nickname" maxlength="16" value="${esc(state.profile.name)}" required></label><label>每周目标 km<input name="goal" type="number" min="1" max="500" step="1" value="${goal}" required></label><button type="submit">保存名片</button></form>
         </div>
       </div>
-      ${challenges()}
-      <footer class="peak-footer"><b>天之峰 · PEAK</b><span>让运动发生，让彼此看见。</span><p>当前为本机社区模式；跨设备、跨用户实时排行与互动需要配置社区服务器。原生 App 的 GPS 轨迹仍只保存在本机。</p></footer>
+    `;
+    const rankingPage = `<div class="peak-single">${leaderboard()}</div>`;
+    const challengesPage = `<div class="peak-single">${challenges()}</div>`;
+    const content = section === 'community' ? community : section === 'ranking' ? rankingPage
+      : section === 'challenges' ? challengesPage : section === 'modes' ? modes : training;
+    root.innerHTML = `${navigation}${content}
+      <footer class="peak-footer"><a href="#/">天之外首页 ↗</a><p>发布和互动保存在本机，社区成员与排行含演示数据。</p></footer>
       ${toast ? `<div class="peak-toast" role="status">${esc(toast)}</div>` : ''}
     `;
   }
@@ -329,18 +361,27 @@ export function mountPeak(root) {
     const action = button.dataset.action;
     const id = button.dataset.id;
     if (action === 'record') {
-      root.querySelector('.peak-composer textarea')?.focus();
-      root.querySelector('.peak-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      location.hash = '#/peak/community';
+    } else if (action === 'choose-mode') {
+      location.hash = '#/peak/modes';
+    } else if (action === 'mode') {
+      const mode = button.dataset.value;
+      if (!Object.prototype.hasOwnProperty.call(KINDS, mode)) return;
+      if (typeof nativeTraining?.start === 'function') {
+        nativeTraining.start(mode);
+      } else {
+        location.hash = '#/peak/community/' + mode;
+      }
     } else if (action === 'native-track') {
-      if (window.tjuPeak && typeof window.tjuPeak.start === 'function') {
+      if (typeof nativeTraining?.start === 'function') {
         try {
-          notify('正在打开运动模式选择…');
-          window.tjuPeak.start('home');
+          notify('正在打开本机记录…');
+          nativeTraining.start('home');
         } catch {
-          notify('暂时无法打开 GPS 打卡，可使用“记录一次运动”');
+          notify('暂时无法打开打卡，可先补记运动。');
         }
       } else {
-        notify('当前为浏览器版，可使用“记录一次运动”；App 内可唤起 GPS 打卡');
+        location.hash = '#/peak/community';
       }
     } else if (action === 'scope') {
       scope = button.dataset.value;
@@ -443,6 +484,9 @@ export function mountPeak(root) {
   };
   window.addEventListener('storage', onStorage);
   render();
+  if (section === 'community' && Object.prototype.hasOwnProperty.call(KINDS, initialMode)) {
+    root.querySelector('[name="kind"]').value = initialMode;
+  }
   return () => {
     clearTimeout(toastTimer);
     window.removeEventListener('storage', onStorage);
